@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TaskEarn — Earn by Completing Tasks</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#0f172a; --bg2:#0b1220;
+      --card: rgba(255,255,255,0.04);
+      --muted: rgba(255,255,255,0.7);
+      --accent:#ffd166; --accent-2:#06d6a0;
+      --glass: rgba(255,255,255,0.04);
+      --nav-bg: rgba(5,6,15,0.95);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui,Arial;
+      background:linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:#fff; padding-bottom:92px;
+    }
+    .wrap{max-width:480px;margin:18px auto;padding:16px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:12px;padding:12px;margin-bottom:14px}
+    .brand{font-weight:800;color:var(--accent)}
+    .points{text-align:right}
+    .points .num{font-weight:800;color:var(--accent-2);font-size:18px}
+    .points .usd{font-size:12px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .stat{background:var(--card);padding:12px;border-radius:10px}
+    .stat .big{font-weight:800;font-size:18px;color:var(--accent-2)}
+    .card{background:var(--card);padding:14px;border-radius:12px;margin-bottom:12px}
+    .task-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .task-title{font-weight:800}
+    .reward{background:var(--accent);color:#0b0b0b;padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px}
+    .desc{color:var(--muted);font-size:13px;margin-bottom:10px}
+    .btn{width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(90deg,#06d6a0,#00b894);color:#022;font-weight:800;cursor:pointer}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .small{font-size:12px;color:var(--muted)}
+    label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
+    input[type="text"],input[type="number"]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#fff}
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav-bg);display:flex;justify-content:space-around;padding:12px 6px}
+    .nav-item{display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:12px;cursor:pointer}
+    .nav-item.active{color:var(--accent);font-weight:700}
+    .history-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+  </style>
+  <!-- Include SDK script for ads -->
+  <script src="//libtl.com/sdk.js" data-zone="9812964" data-sdk="show_9812964"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">⚡ TaskEarn</div>
+      <div class="points">
+        <div class="num" id="pointsDisplay">0 Points</div>
+        <div class="usd">≈ $<span id="dollarDisplay">0.00</span></div>
+      </div>
+    </div>
+
+    <!-- HOME -->
+    <section id="homeView">
+      <div class="grid">
+        <div class="stat">
+          <div class="big" id="completedCount">0</div>
+          <div class="small">Tasks Completed</div>
+        </div>
+        <div class="stat">
+          <div class="big" id="totalEarned">$0.00</div>
+          <div class="small">Total Earned</div>
+        </div>
+      </div>
+
+      <div id="tasksList"></div>
+
+      <!-- Ads card -->
+      <div class="card">
+        <div class="task-head">
+          <div class="task-title">👀 Watch Ads (80/day)</div>
+          <div class="reward">+10 / ad</div>
+        </div>
+        <div class="desc">Each ad gives 10 points. Maximum 80 ads daily.</div>
+        <button id="adsBtn" class="btn">Watch Ad (<span id="adsWatched">0</span>/80)</button>
+      </div>
+    </section>
+
+    <!-- WITHDRAW -->
+    <section id="withdrawView" style="display:none">
+      <div class="card">
+        <label>Binance UID</label>
+        <input id="binanceUid" type="text" placeholder="Enter Binance UID" />
+        <label style="margin-top:10px">Amount ($)</label>
+        <input id="withdrawAmount" type="number" min="10" placeholder="Minimum $10" />
+        <button id="withdrawBtn" class="btn" style="margin-top:10px">Request Withdrawal</button>
+      </div>
+    </section>
+
+    <!-- REFER -->
+    <section id="referView" style="display:none">
+      <div class="card">
+        <div>Your Referral Code: <span id="myCode" style="color:var(--accent);font-weight:800"></span></div>
+        <button id="copyRef" class="btn" style="margin-top:10px">Copy Code</button>
+      </div>
+      <div class="card">
+        <label>Use Referral Code</label>
+        <input id="enterRef" type="text" placeholder="Enter code to get 10 points" />
+        <button id="useRefBtn" class="btn" style="margin-top:10px">Use Code (+10)</button>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="historyView" style="display:none">
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" data-view="homeView"><div>🏠</div><div>Home</div></div>
+    <div class="nav-item" data-view="withdrawView"><div>💰</div><div>Withdraw</div></div>
+    <div class="nav-item" data-view="referView"><div>👥</div><div>Refer</div></div>
+    <div class="nav-item" data-view="historyView"><div>📜</div><div>History</div></div>
+  </div>
+
+  <script>
+    /* CONFIG with your links */
+    const CONFIG = {
+      telegramLink: "https://t.me/+9AMDgLtDPK82ZmI1",
+      youtubeChannel: "https://youtube.com/@easybalance-s3s?si=zlZdJ-Cu3xRJ87eG"
+    };
+
+    /* STATE */
+    const LS="taskearn_demo";
+    const defaultState={points:0,completedTasks:[],adsWatched:0,adsDate:"",completedCount:0,history:[],myCode:"",usedRef:false};
+    function load(){try{return Object.assign({},defaultState,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){return {...defaultState}}}
+    function save(){localStorage.setItem(LS,JSON.stringify(state))}
+    let state=load();
+
+    const TASKS=[
+      {id:"tg_join",title:"📱 Join Telegram Group",desc:"Join our Telegram group.",link:CONFIG.telegramLink},
+      {id:"yt_sub",title:"▶ Subscribe YouTube Channel",desc:"Subscribe to our channel.",link:CONFIG.youtubeChannel}
+    ];
+
+    const $=s=>document.querySelector(s);
+    function today(){return new Date().toISOString().slice(0,10);}
+    function pushHistory(title,pts){state.history.unshift({title,pts,ts:new Date().toLocaleString()});save();renderHistory();}
+
+    function renderTasks(){
+      const wrap=$("#tasksList");
+      const pending=TASKS.filter(t=>!state.completedTasks.includes(t.id));
+      wrap.innerHTML=pending.length? pending.map(t=>`
+      <div class="card">
+        <div class="task-head"><div class="task-title">${t.title}</div><div class="reward">+10</div></div>
+        <div class="desc">${t.desc}</div>
+        <button class="btn taskBtn" data-id="${t.id}" data-link="${t.link}">Open & Complete</button>
+      </div>`).join("") : '<div class="card small">All tasks completed 🎉</div>';
+      wrap.querySelectorAll(".taskBtn").forEach(btn=>{
+        btn.addEventListener("click",e=>{
+          const id=e.currentTarget.dataset.id;
+          const link=e.currentTarget.dataset.link;
+          if(link) window.open(link,"_blank");
+          completeTask(id);
+        });
+      });
+    }
+    function completeTask(id){
+      if(state.completedTasks.includes(id)) return;
+      state.completedTasks.push(id);
+      state.points+=10;
+      state.completedCount++;
+      pushHistory("Completed task: "+id,10);
+      save();renderAll();alert("Task completed! +10 points");
+    }
+
+    function resetAdsIfNewDay(){
+      if(state.adsDate!==today()){state.adsDate=today();state.adsWatched=0;save();}
+    }
+    resetAdsIfNewDay();
+
+    $("#adsBtn").addEventListener("click",()=>{
+      resetAdsIfNewDay();
+      if(state.adsWatched>=80){alert("Daily limit reached.");return;}
+      // Your interstitial ad code here
+      show_9812964().then(()=>{
+        alert('You have seen an ad!');
+        state.adsWatched++;
+        state.points+=10;
+        pushHistory("Watched ad",10);
+        save();renderAll();
+      });
+    });
+
+    $("#withdrawBtn").addEventListener("click",()=>{
+      const uid=$("#binanceUid").value.trim();
+      const amt=parseFloat($("#withdrawAmount").value);
+      if(!uid){alert("Enter Binance UID");return;}
+      if(!amt||amt<10){alert("Minimum $10");return;}
+      const need=amt*1000;
+      if(state.points<need){alert("Not enough points.");return;}
+      alert(`Withdrawal requested: $${amt}\nBinance UID: ${uid}`);
+    });
+
+    function renderHistory(){
+      const box=$("#historyList");
+      box.innerHTML=state.history.length? state.history.map(h=>`
+      <div class="history-item">
+        <div><div>${h.title}</div><div class="small">${h.ts}</div></div>
+        <div>${h.pts>0?'+':''}${h.pts} pts</div>
+      </div>`).join("") : '<div class="card small">No history yet</div>';
+    }
+
+    function renderAll(){
+      $("#pointsDisplay").textContent=state.points+" Points";
+      $("#dollarDisplay").textContent=(state.points/1000).toFixed(2);
+      $("#completedCount").textContent=state.completedCount;
+      $("#totalEarned").textContent="$"+(state.points/1000).toFixed(2);
+      $("#adsWatched").textContent=state.adsWatched;
+      renderTasks();renderHistory();
+    }
+
+    // Referral code generation
+    if(!state.myCode){state.myCode="TASK"+Math.floor(Math.random()*900000+100000);save();}
+    $("#myCode").textContent=state.myCode;
+    $("#copyRef").addEventListener("click",()=>navigator.clipboard.writeText(state.myCode).then(()=>alert("Code copied!")));
+    $("#useRefBtn").addEventListener("click",()=>{
+      if(state.usedRef){alert("Already used code");return;}
+      const code=$("#enterRef").value.trim();
+      if(!code){alert("Enter a code");return;}
+      if(code===state.myCode){alert("Cannot use your own code");return;}
+      state.usedRef=true;state.points+=10;pushHistory("Used referral code",10);save();renderAll();alert("Referral applied +10");
+    });
+
+    document.querySelectorAll(".nav-item").forEach(n=>n.addEventListener("click",()=>{
+      document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));
+      n.classList.add("active");
+      ["homeView","withdrawView","referView","historyView"].forEach(v=>document.getElementById(v).style.display=(v===n.dataset.view)?"block":"none");
+    }));
+
+    renderAll();
+  </script>
+</body>
+</html>
